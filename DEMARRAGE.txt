@@ -1,0 +1,92 @@
+============================================================
+  BIBLIOTHÈQUE — GUIDE DE DÉMARRAGE
+============================================================
+
+STRUCTURE DES FICHIERS :
+  bibliotheque_api/
+  ├── app.py            ← API Flask (backend)
+  ├── index.html        ← Interface web (frontend)
+  ├── requirements.txt  ← Dépendances Python
+  └── DEMARRAGE.txt     ← Ce fichier
+
+============================================================
+  ÉTAPE 1 — PRÉREQUIS
+============================================================
+
+Vérifiez que vous avez :
+  - Python 3.8+    →  python --version
+  - MySQL lancé    →  votre base "bibliotheque" importée
+  - pip            →  pip --version
+
+============================================================
+  ÉTAPE 2 — CONFIGURER LA CONNEXION MYSQL
+============================================================
+
+Ouvrez app.py et modifiez ces lignes (vers le haut du fichier) :
+
+  DB_CONFIG = {
+      "host":     "localhost",
+      "user":     "root",       ← votre utilisateur MySQL
+      "password": "",           ← votre mot de passe MySQL
+      "database": "bibliotheque"
+  }
+
+============================================================
+  ÉTAPE 3 — INSTALLER LES DÉPENDANCES
+============================================================
+
+Dans un terminal, placez-vous dans le dossier et tapez :
+
+  pip install -r requirements.txt
+
+  (ou sur certains systèmes)
+
+  pip3 install -r requirements.txt
+
+============================================================
+  ÉTAPE 4 — LANCER LE SERVEUR API
+============================================================
+
+  python app.py
+
+  Vous devriez voir :
+  =====================================================
+    BIBLIOTHÈQUE API — Flask + MySQL
+    URL : http://localhost:5000
+    Test: http://localhost:5000/api/ping
+  =====================================================
+
+  Laissez ce terminal ouvert !
+
+============================================================
+  ÉTAPE 5 — OUVRIR L'INTERFACE
+============================================================
+
+Ouvrez index.html dans votre navigateur :
+  - Double-cliquez sur index.html, OU
+  - Dans un 2ème terminal : python -m http.server 8080
+    puis ouvrez : http://localhost:8080
+
+  Si la connexion réussit, vous verrez en haut :
+  ✅ MySQL connecté — X livre(s)
+
+============================================================
+  EN CAS D'ERREUR
+============================================================
+
+❌ "MySQL non connecté" :
+   → Vérifiez que MySQL est démarré
+   → Vérifiez user/password dans app.py
+   → Vérifiez que la base "bibliotheque" existe
+
+❌ "ModuleNotFoundError: flask" :
+   → Relancez : pip install -r requirements.txt
+
+❌ "Access denied for user" :
+   → Mauvais mot de passe dans DB_CONFIG
+
+❌ "Unknown database 'bibliotheque'" :
+   → Importez d'abord le script SQL :
+     mysql -u root -p < bibliotheque_complet.sql
+
+============================================================

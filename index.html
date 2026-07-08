@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion Bibliothèque</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blue:#2563eb;--blue-lt:#ecf3fd;--blue-md:#bfdbfe;
+    --green:#16a34a;--green-lt:#bef7cf;--green-md:#bbf7d0;
+    --red:#dc2626;--red-lt:#fef2f2;--red-md:#fecaca;
+    --orange:#d97706;--orange-lt:#fffbeb;--orange-md:#fde68a;
+    --gray:#9ea1a7;--gray-lt:#fbfbfc;--gray-md:#e9edf5;
+    --text:#111827;--text-sm:#696c6e;--white:#ffffff;
+    --border:#e5e7eb;--radius:10px;
+    --shadow:0 1px 4px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Nunito',sans-serif;background:#f3f3f5;color:var(--text);font-size:15px;}
+
+  /* HEADER */
+  header{background:var(--white);border-bottom:2px solid var(--blue);padding:0 24px;height:60px;
+    display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(37,99,235,.1);}
+  .logo{font-size:1.3rem;font-weight:800;color:var(--blue);display:flex;align-items:center;gap:10px;}
+  .logo-icon{background:var(--blue);color:#fff;width:32px;height:32px;border-radius:8px;
+    display:flex;align-items:center;justify-content:center;font-size:1rem;}
+  #conn-status{font-size:.82rem;padding:4px 12px;border-radius:20px;border:1.5px solid;font-weight:700;}
+  .conn-ok  {background:var(--green-lt);color:var(--green);border-color:var(--green-md);}
+  .conn-err {background:var(--red-lt);color:var(--red);border-color:var(--red-md);}
+  .conn-chk {background:var(--orange-lt);color:var(--orange);border-color:var(--orange-md);}
+
+  /* LAYOUT */
+  .shell{display:flex;min-height:calc(100vh - 60px);}
+  aside{width:220px;flex-shrink:0;background:var(--white);border-right:1px solid var(--border);
+    padding:16px 12px;position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto;}
+  main{flex:1;padding:24px;overflow-y:auto;}
+
+  /* NAV */
+  .nav-section{margin-bottom:20px;}
+  .nav-label{font-size:.72rem;font-weight:800;color:var(--gray);text-transform:uppercase;
+    letter-spacing:1px;padding:0 8px;margin-bottom:6px;}
+  .nav-item{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;
+    cursor:pointer;font-size:.88rem;font-weight:700;color:var(--text-sm);transition:all .15s;margin-bottom:2px;}
+  .nav-item:hover{background:var(--blue-lt);color:var(--blue);}
+  .nav-item.active{background:var(--blue);color:#fff;}
+
+  /* PANEL */
+  .panel{display:none;}
+  .panel.active{display:block;animation:fadeUp .2s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+  /* PAGE HEADER */
+  .page-hd{margin-bottom:20px;}
+  .page-hd h1{font-size:1.5rem;font-weight:800;}
+  .page-hd p{font-size:.88rem;color:var(--gray);margin-top:3px;}
+
+  /* CARD */
+  .card{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);
+    padding:20px;margin-bottom:16px;box-shadow:var(--shadow);}
+  .card h2{font-size:1rem;font-weight:800;margin-bottom:16px;padding-bottom:10px;
+    border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+  .btag{font-size:.68rem;font-weight:700;padding:2px 8px;border-radius:20px;}
+  .bt-sql{background:var(--blue-lt);color:var(--blue);border:1px solid var(--blue-md);}
+  .bt-ok {background:var(--green-lt);color:var(--green);border:1px solid var(--green-md);}
+  .bt-trig{background:var(--red-lt);color:var(--red);border:1px solid var(--red-md);}
+  .bt-proc{background:var(--orange-lt);color:var(--orange);border:1px solid var(--orange-md);}
+
+  /* STATS */
+  .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px;}
+  .stat{background:var(--white);border:1px solid var(--border);border-radius:var(--radius);
+    padding:16px;text-align:center;box-shadow:var(--shadow);}
+  .stat-num{font-size:2rem;font-weight:800;line-height:1;}
+  .stat-lbl{font-size:.78rem;color:var(--gray);margin-top:4px;font-weight:600;}
+  .c-blue{color:var(--blue);}.c-green{color:var(--green);}.c-red{color:var(--red);}.c-orange{color:var(--orange);}
+
+  /* FORM */
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px;}
+  .fg{display:flex;flex-direction:column;gap:5px;}
+  label{font-size:.8rem;font-weight:700;color:var(--text-sm);}
+  input,select,textarea{border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;
+    font-family:'Nunito',sans-serif;font-size:.88rem;color:var(--text);background:var(--white);
+    outline:none;transition:border .15s;}
+  input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+  textarea{resize:vertical;min-height:70px;}
+
+  /* BUTTONS */
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;border:none;
+    font-family:'Nunito',sans-serif;font-weight:800;font-size:.88rem;cursor:pointer;transition:all .15s;}
+  .btn-blue{background:var(--blue);color:#fff;}.btn-blue:hover{background:#1d4ed8;}
+  .btn-green{background:var(--green);color:#fff;}.btn-green:hover{background:#15803d;}
+  .btn-red{background:var(--red);color:#fff;}.btn-red:hover{background:#b91c1c;}
+  .btn-orange{background:var(--orange);color:#fff;}.btn-orange:hover{background:#b45309;}
+  .btn:active{transform:scale(.97);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+
+  /* TABLE */
+  .tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid var(--border);}
+  table{width:100%;border-collapse:collapse;font-size:.85rem;}
+  thead th{background:var(--gray-lt);padding:10px 14px;text-align:left;font-weight:800;
+    font-size:.78rem;color:var(--text-sm);border-bottom:1px solid var(--border);white-space:nowrap;}
+  tbody tr{border-bottom:1px solid #f3f4f6;}
+  tbody tr:last-child{border-bottom:none;}
+  tbody tr:hover{background:#f9fafb;}
+  tbody td{padding:10px 14px;}
+
+  /* BADGES */
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700;}
+  .bg-green{background:var(--green-lt);color:var(--green);border:1px solid var(--green-md);}
+  .bg-red{background:var(--red-lt);color:var(--red);border:1px solid var(--red-md);}
+  .bg-orange{background:var(--orange-lt);color:var(--orange);border:1px solid var(--orange-md);}
+  .bg-blue{background:var(--blue-lt);color:var(--blue);border:1px solid var(--blue-md);}
+  .bg-gray{background:var(--gray-lt);color:var(--gray);border:1px solid var(--border);}
+
+  /* ALERTS */
+  .alert{border-radius:8px;padding:14px 16px;margin-top:12px;display:flex;gap:12px;align-items:flex-start;font-size:.88rem;}
+  .alert-icon{font-size:1.2rem;flex-shrink:0;}
+  .alert-title{font-weight:800;margin-bottom:3px;}
+  .alert-msg{font-size:.82rem;color:var(--text-sm);}
+  .alert-green{background:var(--green-lt);border:1.5px solid var(--green-md);color:var(--green);}
+  .alert-red{background:var(--red-lt);border:1.5px solid var(--red-md);color:var(--red);}
+  .alert-orange{background:var(--orange-lt);border:1.5px solid var(--orange-md);color:var(--orange);}
+  .alert-blue{background:var(--blue-lt);border:1.5px solid var(--blue-md);color:var(--blue);}
+
+  /* PROGRESS */
+  .progress{background:var(--gray-md);border-radius:6px;height:10px;overflow:hidden;}
+  .progress-fill{height:100%;border-radius:6px;transition:width .5s;}
+
+  /* TABS */
+  .tab-bar{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:16px;}
+  .tab{padding:7px 14px;border-radius:7px;cursor:pointer;font-size:.82rem;font-weight:700;
+    color:var(--text-sm);background:var(--white);border:1.5px solid var(--border);transition:all .15s;}
+  .tab:hover{border-color:var(--blue);color:var(--blue);}
+  .tab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+  /* SQL */
+  .sql{background:#1e1e2e;color:#cdd6f4;border-radius:8px;padding:14px 16px;
+    font-family:'Courier New',monospace;font-size:.8rem;line-height:1.8;overflow-x:auto;margin-bottom:12px;}
+  .kw{color:#89b4fa;font-weight:700;}.fn{color:#89dceb;}.st{color:#a6e3a1;}.nm{color:#fab387;}.cm{color:#585b70;}
+
+  /* TOAST */
+  #toasts{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px;}
+  .toast{background:var(--white);border:1.5px solid var(--border);border-radius:10px;
+    padding:12px 16px;min-width:260px;max-width:380px;display:flex;gap:10px;align-items:flex-start;
+    box-shadow:0 4px 20px rgba(0,0,0,.12);animation:slideIn .25s ease;}
+  .toast.ok{border-left:4px solid var(--green);}
+  .toast.err{border-left:4px solid var(--red);}
+  .toast.warn{border-left:4px solid var(--orange);}
+  .toast .ttl{font-weight:800;font-size:.88rem;margin-bottom:2px;}
+  .toast .msg{font-size:.8rem;color:var(--gray);}
+  @keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+
+  /* SPINNER */
+  .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255, 255, 255, 0.4);
+    border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .loading{color:var(--gray);font-size:.88rem;padding:20px;text-align:center;}
+
+  /* MISC */
+  .sep{border:none;border-top:1px solid var(--border);margin:16px 0;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .res-info{font-size:.8rem;color:var(--gray);margin-bottom:8px;}
+  .res-info b{color:var(--blue);}
+  .empty{text-align:center;padding:32px;color:var(--gray);}
+  .empty-ico{font-size:2.5rem;margin-bottom:8px;}
+  @media(max-width:700px){.two-col{grid-template-columns:1fr;}aside{display:none;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📚</div>
+    Bibliothèque — Base de données
+  </div>
+  <div id="conn-status" class="conn-chk">⏳ Vérification…</div>
+</header>
+
+<div class="shell">
+  <aside>
+    <div class="nav-section">
+      <div class="nav-label">Accueil</div>
+      <div class="nav-item active" onclick="nav('dashboard',this)">🏠 Tableau de bord</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Données</div>
+      <div class="nav-item" onclick="nav('tables',this)">📋 Voir les tables</div>
+      <div class="nav-item" onclick="nav('inserts',this)">✏️ Ajouter des données</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Requêtes SQL</div>
+      <div class="nav-item" onclick="nav('req1',this)">✍️ Auteurs prolifiques</div>
+      <div class="nav-item" onclick="nav('req2',this)">📦 Taux d'occupation</div>
+      <div class="nav-item" onclick="nav('req3',this)">⚠️ Retards d'emprunt</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Avancé</div>
+      <div class="nav-item" onclick="nav('trigger',this)">🔒 Trigger disponibilité</div>
+      <div class="nav-item" onclick="nav('procedure',this)">🔍 Stats par auteur</div>
+      <div class="nav-item" onclick="nav('fidelite',this)">⭐ Score fidélité</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Gestion</div>
+      <div class="nav-item" onclick="nav('emprunts',this)">📚 Emprunts</div>
+    </div>
+  </aside>
+
+  <main>
+
+    <!-- ══ DASHBOARD ══ -->
+    <div id="p-dashboard" class="panel active">
+      <div class="page-hd"><h1>🏠 Tableau de bord</h1><p>Données en temps réel depuis MySQL</p></div>
+      <div class="stats-row" id="dash-stats"><div class="loading">⏳ Chargement…</div></div>
+      <div class="two-col">
+        <div class="card"><h2>📖 Livres par genre</h2><div id="dash-genres"><div class="loading">⏳</div></div></div>
+        <div class="card"><h2>📗 Emprunts en cours</h2><div id="dash-actifs"><div class="loading">⏳</div></div></div>
+      </div>
+      <div class="card"><h2>⭐ Classement fidélité</h2><div id="dash-fid"><div class="loading">⏳</div></div></div>
+    </div>
+
+    <!-- ══ TABLES ══ -->
+    <div id="p-tables" class="panel">
+      <div class="page-hd"><h1>📋 Voir les tables</h1><p>Contenu réel de votre base MySQL</p></div>
+      <div class="tab-bar" id="tbl-tabs"></div>
+      <div class="card" id="tbl-content"><div class="loading">⏳ Chargement…</div></div>
+    </div>
+
+    <!-- ══ INSERTS ══ -->
+    <div id="p-inserts" class="panel">
+      <div class="page-hd"><h1>✏️ Ajouter des données</h1><p>Les données sont envoyées et enregistrées dans MySQL</p></div>
+      <div class="two-col">
+        <div class="card">
+          <h2>📖 Nouveau livre <span class="btag bt-sql">INSERT</span></h2>
+          <div class="form-grid">
+            <div class="fg" style="grid-column:1/-1"><label>Titre *</label><input id="i-titre" placeholder="Ex: Dune"></div>
+            <div class="fg"><label>Année</label><input id="i-annee" type="number" placeholder="1965"></div>
+            <div class="fg"><label>Genre *</label><select id="i-type"><option>Chargement…</option></select></div>
+          </div>
+          <div class="fg" style="margin-bottom:14px"><label>Résumé</label><textarea id="i-resume" placeholder="Résumé…"></textarea></div>
+          <button class="btn btn-blue" id="btn-livre" onclick="insertLivre()">✅ Insérer le livre</button>
+        </div>
+        <div class="card">
+          <h2>👤 Nouvel inscrit <span class="btag bt-sql">INSERT</span></h2>
+          <div class="form-grid">
+            <div class="fg"><label>Nom *</label><input id="i-nom" placeholder="Kouassi"></div>
+            <div class="fg"><label>Prénoms *</label><input id="i-prenoms" placeholder="Aya"></div>
+            <div class="fg" style="grid-column:1/-1"><label>Adresse</label><input id="i-adresse" placeholder="Cocody, Abidjan"></div>
+            <div class="fg"><label>Téléphone</label><input id="i-phone" placeholder="+225 07…"></div>
+            <div class="fg"><label>E-mail * (unique)</label><input id="i-email" type="email" placeholder="aya@mail.com"></div>
+          </div>
+          <button class="btn btn-blue" id="btn-inscrit" onclick="insertInscrit()">✅ Inscrire</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📦 Nouvel exemplaire <span class="btag bt-sql">INSERT</span></h2>
+        <div class="form-grid">
+          <div class="fg"><label>Référence (lettres + chiffres) *</label><input id="i-ref" placeholder="EX013A"></div>
+          <div class="fg"><label>Livre</label><select id="i-livre-ex"><option>Chargement…</option></select></div>
+          <div class="fg"><label>Édition</label><select id="i-edition"><option>Chargement…</option></select></div>
+          <div class="fg" style="justify-content:flex-end"><label>&nbsp;</label><button class="btn btn-blue" id="btn-ex" onclick="insertExemplaire()">✅ Ajouter</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ REQ 1 ══ -->
+    <div id="p-req1" class="panel">
+      <div class="page-hd"><h1>✍️ Auteurs prolifiques</h1><p>Requête exécutée directement sur MySQL</p></div>
+      <div class="card">
+        <h2>⚙️ Paramètres <span class="btag bt-sql">SELECT</span></h2>
+        <div class="form-grid">
+          <div class="fg"><label>Genre</label><select id="r1-genre" onchange="updateR1sql()"><option>Chargement…</option></select></div>
+          <div class="fg"><label>Seuil minimum</label><input id="r1-seuil" type="number" value="1" min="1" oninput="updateR1sql()"></div>
+          <div class="fg" style="justify-content:flex-end"><label>&nbsp;</label><button class="btn btn-blue" style="width:100%" onclick="runReq1()">▶ Exécuter</button></div>
+        </div>
+      </div>
+      <div class="card"><h2>🖥️ SQL généré</h2><div class="sql" id="r1-sql"></div></div>
+      <div class="card"><h2>📋 Résultats</h2><div id="r1-res"></div></div>
+    </div>
+
+    <!-- ══ REQ 2 ══ -->
+    <div id="p-req2" class="panel">
+      <div class="page-hd"><h1>📦 Taux d'occupation</h1><p>Pourcentage d'exemplaires empruntés par livre</p></div>
+      <div class="card">
+        <h2>🖥️ SQL <span class="btag bt-sql">SELECT</span></h2>
+        <div class="sql">
+<span class="kw">SELECT</span> L.Titre, <span class="fn">COUNT</span>(EX.REFERENCE) <span class="kw">AS</span> total,
+       <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> EM.Date_retour <span class="kw">IS NULL THEN</span> <span class="nm">1</span> <span class="kw">ELSE</span> <span class="nm">0</span> <span class="kw">END</span>) <span class="kw">AS</span> empruntes,
+       <span class="fn">ROUND</span>(...*<span class="nm">100.0</span>/<span class="fn">COUNT</span>(...), <span class="nm">2</span>) <span class="kw">AS</span> taux_pct
+<span class="kw">FROM</span> LIVRE L <span class="kw">JOIN</span> EXEMPLAIRE EX ... <span class="kw">LEFT JOIN</span> EMPRUNT EM ...
+<span class="kw">GROUP BY</span> L.LIV_ID <span class="kw">ORDER BY</span> taux_pct <span class="kw">DESC</span>;
+        </div>
+        <button class="btn btn-blue" onclick="runReq2()">▶ Exécuter sur MySQL</button>
+      </div>
+      <div class="card"><h2>📋 Résultats</h2><div id="r2-res"></div></div>
+    </div>
+
+    <!-- ══ REQ 3 ══ -->
+    <div id="p-req3" class="panel">
+      <div class="page-hd"><h1>⚠️ Retards d'emprunt</h1><p>Inscrits avec livres non rendus dépassant le délai</p></div>
+      <div class="card">
+        <h2>⚙️ Paramètre</h2>
+        <div class="form-grid">
+          <div class="fg"><label>Retard minimum (jours)</label><input id="r3-jours" type="number" value="10" min="0"></div>
+          <div class="fg" style="justify-content:flex-end"><label>&nbsp;</label><button class="btn btn-red" onclick="runReq3()">🚨 Lancer la vérification</button></div>
+        </div>
+      </div>
+      <div class="card"><h2>📋 Résultats</h2><div id="r3-res"></div></div>
+    </div>
+
+    <!-- ══ TRIGGER ══ -->
+    <div id="p-trigger" class="panel">
+      <div class="page-hd"><h1>🔒 Trigger : tg_verif_dispo</h1><p>Bloque l'emprunt d'un exemplaire déjà sorti</p></div>
+      <div class="alert alert-blue">
+        <div class="alert-icon">💡</div>
+        <div><div class="alert-title">Comment fonctionne ce test ?</div>
+        <div class="alert-msg">L'interface envoie un vrai INSERT à MySQL. Si l'exemplaire est déjà emprunté, le trigger MySQL bloque l'opération et renvoie le message d'erreur que vous voyez ici.</div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>🧪 Tester le trigger <span class="btag bt-trig">BEFORE INSERT</span></h2>
+        <div class="form-grid">
+          <div class="fg"><label>Exemplaire</label><select id="tg-ref"><option>Chargement…</option></select></div>
+          <div class="fg"><label>Inscrit</label><select id="tg-inscrit"><option>Chargement…</option></select></div>
+          <div class="fg"><label>Délai (1–30 jours)</label><input id="tg-delai" type="number" value="14" min="1" max="30"></div>
+          <div class="fg" style="justify-content:flex-end"><label>&nbsp;</label><button class="btn btn-orange" style="width:100%" id="btn-tg" onclick="testTrigger()">⚡ Tester</button></div>
+        </div>
+        <div id="tg-res"></div>
+      </div>
+      <div class="card"><h2>📊 État actuel des exemplaires</h2><div id="tg-status"><div class="loading">⏳</div></div></div>
+    </div>
+
+    <!-- ══ PROCEDURE ══ -->
+    <div id="p-procedure" class="panel">
+      <div class="page-hd"><h1>🔍 Procédure : sp_stats_auteur</h1><p>Appel réel de la procédure stockée MySQL</p></div>
+      <div class="alert alert-blue">
+        <div class="alert-icon">💡</div>
+        <div><div class="alert-title">CALL sp_stats_auteur(id)</div>
+        <div class="alert-msg">Le bouton exécute un vrai CALL MySQL. Les 3 statistiques sont calculées par la procédure et retournées en direct.</div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h2>▶ Appeler la procédure <span class="btag bt-proc">CALL</span></h2>
+        <div class="form-grid">
+          <div class="fg"><label>Auteur</label><select id="pr-auteur"><option>Chargement…</option></select></div>
+          <div class="fg" style="justify-content:flex-end"><label>&nbsp;</label><button class="btn btn-orange" id="btn-proc" onclick="callProc()">🔍 Calculer</button></div>
+        </div>
+        <div id="pr-res"></div>
+      </div>
+    </div>
+
+    <!-- ══ FIDELITE ══ -->
+    <div id="p-fidelite" class="panel">
+      <div class="page-hd"><h1>⭐ Score fidélité</h1><p>+1 à temps · -2 en retard — déclenché par tg_score_fidelite</p></div>
+      <div class="card">
+        <h2>🧪 Enregistrer un retour <span class="btag bt-trig">AFTER UPDATE</span></h2>
+        <div class="form-grid">
+          <div class="fg"><label>Emprunt à clôturer</label><select id="fi-emp"><option>Chargement…</option></select></div>
+          <div class="fg"><label>Date de retour</label><input id="fi-date" type="date"></div>
+          <div class="fg" style="justify-content:flex-end"><label>&nbsp;</label><button class="btn btn-green" id="btn-fi" onclick="simulerRetour()">✅ Marquer rendu</button></div>
+        </div>
+        <div id="fi-res"></div>
+      </div>
+      <div class="card"><h2>🏆 Classement fidélité (temps réel)</h2><div id="fi-class"><div class="loading">⏳</div></div></div>
+    </div>
+
+    <!-- ══ EMPRUNTS ══ -->
+    <div id="p-emprunts" class="panel">
+      <div class="page-hd"><h1>📚 Gestion des emprunts</h1><p>Créer et consulter les emprunts dans MySQL</p></div>
+      <div class="card">
+        <h2>➕ Nouvel emprunt <span class="btag bt-sql">INSERT + TRIGGER</span></h2>
+        <div class="form-grid">
+          <div class="fg"><label>Exemplaire</label><select id="em-ref"><option>Chargement…</option></select></div>
+          <div class="fg"><label>Inscrit</label><select id="em-inscrit"><option>Chargement…</option></select></div>
+          <div class="fg"><label>Date d'emprunt</label><input id="em-date" type="date"></div>
+          <div class="fg"><label>Délai (max 30 jours)</label><input id="em-delai" type="number" value="14" min="1" max="30"></div>
+          <div class="fg" style="justify-content:flex-end"><label>&nbsp;</label><button class="btn btn-blue" style="width:100%" id="btn-em" onclick="creerEmprunt()">📚 Créer l'emprunt</button></div>
+        </div>
+      </div>
+      <div class="card"><h2>📋 Tous les emprunts</h2><div id="em-list"><div class="loading">⏳</div></div></div>
+    </div>
+
+  </main>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// ══════════════════════════════════════
+//  CONFIG — URL de l'API Flask
+// ══════════════════════════════════════
+const API = "http://localhost:5000/api";
+
+// ══════════════════════════════════════
+//  APPELS API
+// ══════════════════════════════════════
+async function apiFetch(path, opts={}) {
+  const res = await fetch(API + path, {
+    headers: {"Content-Type":"application/json"},
+    ...opts
+  });
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || "Erreur serveur");
+  return data.data;
+}
+
+const GET  = (path) => apiFetch(path);
+const POST = (path, body) => apiFetch(path, {method:"POST", body:JSON.stringify(body)});
+const PUT  = (path, body) => apiFetch(path, {method:"PUT",  body:JSON.stringify(body)});
+
+// ══════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════
+const today = () => new Date().toISOString().split('T')[0];
+
+function toast(type, title, msg) {
+  const icons = {ok:'✅', err:'❌', warn:'⚠️'};
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<div style="font-size:1.2rem">${icons[type]||'ℹ️'}</div>
+    <div><div class="ttl">${title}</div><div class="msg">${msg}</div></div>`;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 5000);
+}
+
+function mkTable(rows, cols) {
+  if (!rows || !rows.length)
+    return `<div class="empty"><div class="empty-ico">📭</div><p>Aucune donnée trouvée.</p></div>`;
+  const head = cols.map(c => `<th>${c}</th>`).join('');
+  const body = rows.map(r => `<tr>${cols.map(c => {
+    const v = r[c];
+    if (v === null || v === undefined) return `<td><span style="color:var(--gray);font-style:italic">—</span></td>`;
+    if (c === 'score_fidelite') return `<td><span class="badge ${v>=5?'bg-green':v>=2?'bg-orange':'bg-red'}">⭐ ${v} pt${v>1?'s':''}</span></td>`;
+    if (c === 'Retour' || c === 'Date_retour') return `<td>${v ? `<span class="badge bg-green">✔ ${v}</span>` : `<span class="badge bg-gray">Non rendu</span>`}</td>`;
+    if (c === 'Statut') {
+      if (v === 'Disponible') return `<td><span class="badge bg-green">✔ Disponible</span></td>`;
+      if (v === 'Emprunté')   return `<td><span class="badge bg-orange">⚠ Emprunté</span></td>`;
+      if (v === 'Rendu')      return `<td><span class="badge bg-blue">✔ Rendu</span></td>`;
+      if (String(v).startsWith('Retard')) return `<td><span class="badge bg-red">⚠ ${v}</span></td>`;
+      return `<td><span class="badge bg-gray">${v}</span></td>`;
+    }
+    return `<td>${v}</td>`;
+  }).join('')}</tr>`).join('');
+  return `<div class="tbl-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function fillSelect(id, items, emptyLabel='-- Choisir --') {
+  const el = document.getElementById(id);
+  if (!items || !items.length) { el.innerHTML = `<option>${emptyLabel}</option>`; return; }
+  el.innerHTML = items.map(i => `<option value="${i.id}">${i.label}</option>`).join('');
+}
+
+function setLoading(btnId, loading) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  btn.disabled = loading;
+  if (loading) btn.innerHTML = '<span class="spinner"></span> En cours…';
+}
+
+// ══════════════════════════════════════
+//  CONNEXION — ping au démarrage
+// ══════════════════════════════════════
+async function checkConn() {
+  const el = document.getElementById('conn-status');
+  try {
+    const d = await GET('/ping');
+    el.textContent = `MySQL connecté — ${d.livres} livre(s)`;
+    el.className = 'conn-ok';
+    return true;
+  } catch(e) {
+    el.textContent = '❌ MySQL non connecté';
+    el.className = 'conn-err';
+    toast('err', 'Connexion MySQL échouée',
+      'Vérifiez que app.py est lancé (python app.py) et que MySQL fonctionne.');
+    return false;
+  }
+}
+
+// ══════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════
+function nav(id, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('p-' + id).classList.add('active');
+  el.classList.add('active');
+  const fn = {
+    dashboard: renderDashboard, tables: renderTables,
+    inserts: loadInsertSelects, req1: initReq1,
+    req2: ()=>{}, req3: ()=>{}, trigger: loadTriggerPanel,
+    procedure: loadProcedurePanel, fidelite: loadFidelitePanel,
+    emprunts: renderEmprunts
+  };
+  if (fn[id]) fn[id]();
+}
+
+// ══════════════════════════════════════
+//  DASHBOARD
+// ══════════════════════════════════════
+async function renderDashboard() {
+  try {
+    const d = await GET('/stats');
+    document.getElementById('dash-stats').innerHTML = `
+      <div class="stat"><div class="stat-num c-blue">${d.livres}</div><div class="stat-lbl">📖 Livres</div></div>
+      <div class="stat"><div class="stat-num c-blue">${d.exemplaires}</div><div class="stat-lbl">📦 Exemplaires</div></div>
+      <div class="stat"><div class="stat-num">${d.inscrits}</div><div class="stat-lbl">👤 Inscrits</div></div>
+      <div class="stat"><div class="stat-num c-orange">${d.emprunts_actifs}</div><div class="stat-lbl">📗 Emprunts actifs</div></div>
+      <div class="stat"><div class="stat-num c-red">${d.retards}</div><div class="stat-lbl">⚠️ En retard</div></div>
+      <div class="stat"><div class="stat-num c-green">${d.auteurs}</div><div class="stat-lbl">✍️ Auteurs</div></div>`;
+
+    const maxG = Math.max(...d.genres.map(g => g.nb), 1);
+    document.getElementById('dash-genres').innerHTML = d.genres.map(g => `
+      <div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:4px">
+          <span>${g.genre}</span><span style="font-weight:700;color:var(--blue)">${g.nb} livre${g.nb>1?'s':''}</span>
+        </div>
+        <div class="progress"><div class="progress-fill" style="width:${g.nb/maxG*100}%;background:var(--blue)"></div></div>
+      </div>`).join('');
+
+    document.getElementById('dash-actifs').innerHTML = d.emprunts_actifs_liste.length
+      ? d.emprunts_actifs_liste.map(e => `
+          <div style="display:flex;justify-content:space-between;align-items:center;
+               padding:8px 0;border-bottom:1px solid var(--border);font-size:.85rem">
+            <span><b>${e.REFERENCE}</b> · ${e.inscrit}</span>
+            ${e.jours_retard > 0
+              ? `<span class="badge bg-red">⚠ +${e.jours_retard}j</span>`
+              : `<span class="badge bg-green">✔ OK</span>`}
+          </div>`).join('')
+      : `<div class="empty"><div class="empty-ico">✅</div><p>Aucun emprunt en cours.</p></div>`;
+
+    document.getElementById('dash-fid').innerHTML = mkTable(
+      d.top_fidelite.map((i, idx) => ({
+        Rang: ['🥇','🥈','🥉','4e','5e'][idx],
+        Nom: i.Nom, Prénoms: i.Prenoms, 'E-mail': i.Email, score_fidelite: i.score_fidelite
+      })), ['Rang', 'Nom', 'Prénoms', 'E-mail', 'score_fidelite']
+    );
+  } catch(e) {
+    toast('err', 'Erreur tableau de bord', e.message);
+  }
+}
+
+// ══════════════════════════════════════
+//  TABLES
+// ══════════════════════════════════════
+const TABLE_NAMES = ['LIVRE','AUTEUR','INSCRIT','EXEMPLAIRE','EMPRUNT','TYPE_LIVRE','EDITION','PAYS'];
+const TABLE_COLS  = {
+  LIVRE:      ['ID','Titre','Annee','Genre','Resume'],
+  AUTEUR:     ['ID','Nom','Prenoms','Date_naissance','Pays'],
+  INSCRIT:    ['ID','Nom','Prenoms','Adresse','Tel','Email','score_fidelite'],
+  EXEMPLAIRE: ['REFERENCE','Livre','Edition','Statut'],
+  EMPRUNT:    ['ID','REFERENCE','Inscrit','Date_emprunt','Delai','Echeance','Retour'],
+  TYPE_LIVRE: ['ID','Libelle'], EDITION:['ID','Libelle'], PAYS:['ID','Libelle']
+};
+let activeTab = 'LIVRE';
+
+function renderTables() {
+  document.getElementById('tbl-tabs').innerHTML = TABLE_NAMES.map(t =>
+    `<div class="tab${t===activeTab?' active':''}" onclick="switchTab('${t}')">${t}</div>`).join('');
+  loadTable();
+}
+async function switchTab(t) { activeTab = t; renderTables(); }
+async function loadTable() {
+  document.getElementById('tbl-content').innerHTML = '<div class="loading">⏳ Chargement depuis MySQL…</div>';
+  try {
+    const rows = await GET(`/table/${activeTab}`);
+    const cols = TABLE_COLS[activeTab] || Object.keys(rows[0] || {});
+    document.getElementById('tbl-content').innerHTML =
+      `<div class="res-info"><b>${rows.length}</b> enregistrement(s) dans <b>${activeTab}</b></div>`
+      + mkTable(rows, cols);
+  } catch(e) {
+    document.getElementById('tbl-content').innerHTML = `<div class="alert alert-red"><div class="alert-icon">❌</div><div><div class="alert-title">Erreur</div><div class="alert-msg">${e.message}</div></div></div>`;
+  }
+}
+
+// ══════════════════════════════════════
+//  INSERTS
+// ══════════════════════════════════════
+async function loadInsertSelects() {
+  try {
+    const [types, livres, editions] = await Promise.all([
+      GET('/ref/types'), GET('/ref/livres'), GET('/ref/editions')
+    ]);
+    fillSelect('i-type', types);
+    fillSelect('i-livre-ex', livres);
+    fillSelect('i-edition', editions);
+  } catch(e) { toast('err', 'Erreur chargement listes', e.message); }
+}
+
+async function insertLivre() {
+  const titre = document.getElementById('i-titre').value.trim();
+  if (!titre) return toast('err', 'Champ manquant', 'Le titre est obligatoire.');
+  setLoading('btn-livre', true);
+  try {
+    const r = await POST('/livre', {
+      titre, annee: document.getElementById('i-annee').value || null,
+      typ_id: document.getElementById('i-type').value,
+      resume: document.getElementById('i-resume').value
+    });
+    toast('ok', 'Livre ajouté', r.message || 'Inséré avec succès.');
+    document.getElementById('i-titre').value = '';
+    document.getElementById('i-resume').value = '';
+  } catch(e) { toast('err', 'Erreur INSERT', e.message); }
+  finally { document.getElementById('btn-livre').disabled=false; document.getElementById('btn-livre').innerHTML='✅ Insérer le livre'; }
+}
+
+async function insertInscrit() {
+  const nom=document.getElementById('i-nom').value.trim();
+  const prenoms=document.getElementById('i-prenoms').value.trim();
+  const email=document.getElementById('i-email').value.trim();
+  if (!nom||!prenoms||!email) return toast('err','Champs manquants','Nom, prénoms et e-mail sont obligatoires.');
+  setLoading('btn-inscrit', true);
+  try {
+    await POST('/inscrit', {
+      nom, prenoms, email,
+      adresse: document.getElementById('i-adresse').value,
+      phone: document.getElementById('i-phone').value
+    });
+    toast('ok', 'Inscrit ajouté', `${prenoms} ${nom} enregistré(e).`);
+    ['i-nom','i-prenoms','i-adresse','i-phone','i-email'].forEach(id=>document.getElementById(id).value='');
+  } catch(e) { toast('err', 'Erreur INSERT', e.message); }
+  finally { document.getElementById('btn-inscrit').disabled=false; document.getElementById('btn-inscrit').innerHTML='✅ Inscrire'; }
+}
+
+async function insertExemplaire() {
+  const ref=document.getElementById('i-ref').value.trim().toUpperCase();
+  if (!ref) return toast('err','Référence manquante','Entrez une référence.');
+  setLoading('btn-ex', true);
+  try {
+    await POST('/exemplaire', {
+      reference: ref,
+      liv_id: document.getElementById('i-livre-ex').value,
+      edi_id: document.getElementById('i-edition').value
+    });
+    toast('ok', 'Exemplaire ajouté', `Référence ${ref} créée.`);
+    document.getElementById('i-ref').value = '';
+  } catch(e) { toast('err', 'Erreur INSERT', e.message); }
+  finally { document.getElementById('btn-ex').disabled=false; document.getElementById('btn-ex').innerHTML='✅ Ajouter'; }
+}
+
+// ══════════════════════════════════════
+//  REQUÊTE 1
+// ══════════════════════════════════════
+async function initReq1() {
+  try {
+    const types = await GET('/ref/types');
+    const sel = document.getElementById('r1-genre');
+    sel.innerHTML = types.map(t=>`<option value="${t.label}">${t.label}</option>`).join('');
+    sel.value = 'Science Fiction';
+    updateR1sql();
+    sel.onchange = updateR1sql;
+    document.getElementById('r1-seuil').oninput = updateR1sql;
+  } catch(e) {}
+}
+function updateR1sql() {
+  const g = document.getElementById('r1-genre').value;
+  const s = document.getElementById('r1-seuil').value||1;
+  document.getElementById('r1-sql').innerHTML =
+`<span class="kw">SELECT</span> A.Nom, A.Prenoms, P.Libelle <span class="kw">AS</span> Pays, <span class="fn">COUNT</span>(E.LIV_ID) <span class="kw">AS</span> nb_livres
+<span class="kw">FROM</span> AUTEUR A
+  <span class="kw">JOIN</span> ECRIRE E <span class="kw">ON</span> A.AUT_ID = E.AUT_ID
+  <span class="kw">JOIN</span> LIVRE L <span class="kw">ON</span> E.LIV_ID = L.LIV_ID
+  <span class="kw">JOIN</span> TYPE_LIVRE T <span class="kw">ON</span> L.TYP_ID = T.TYP_ID
+  <span class="kw">JOIN</span> PAYS P <span class="kw">ON</span> A.PAY_ID = P.PAY_ID
+<span class="kw">WHERE</span> T.Libelle = <span class="st">'${g}'</span>
+<span class="kw">GROUP BY</span> A.AUT_ID, A.Nom, A.Prenoms, P.Libelle
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(E.LIV_ID) > <span class="nm">${s}</span>
+<span class="kw">ORDER BY</span> nb_livres <span class="kw">DESC</span>;`;
+}
+async function runReq1() {
+  const genre = document.getElementById('r1-genre').value;
+  const seuil = document.getElementById('r1-seuil').value||1;
+  document.getElementById('r1-res').innerHTML = '<div class="loading">⏳ Requête en cours…</div>';
+  try {
+    const rows = await GET(`/requete/auteurs-prolifiques?genre=${encodeURIComponent(genre)}&seuil=${seuil}`);
+    document.getElementById('r1-res').innerHTML =
+      `<div class="res-info"><b>${rows.length}</b> auteur(s) trouvé(s)</div>`
+      + mkTable(rows, ['Nom','Prenoms','Pays','nb_livres']);
+    toast(rows.length?'ok':'warn', rows.length?'Requête réussie':'Aucun résultat', `${rows.length} ligne(s).`);
+  } catch(e) { document.getElementById('r1-res').innerHTML=`<div class="alert alert-red"><div class="alert-icon">❌</div><div><div class="alert-title">Erreur</div><div class="alert-msg">${e.message}</div></div></div>`; }
+}
+
+// ══════════════════════════════════════
+//  REQUÊTE 2
+// ══════════════════════════════════════
+async function runReq2() {
+  document.getElementById('r2-res').innerHTML = '<div class="loading">⏳ Requête en cours…</div>';
+  try {
+    const rows = await GET('/requete/taux-occupation');
+    document.getElementById('r2-res').innerHTML =
+      `<div class="res-info"><b>${rows.length}</b> livre(s) analysé(s)</div>`
+      + mkTable(rows, ['Titre','total_exemplaires','nb_empruntes','taux_pct']);
+    toast('ok','Requête exécutée',`${rows.length} ligne(s) retournée(s).`);
+  } catch(e) { document.getElementById('r2-res').innerHTML=`<div class="alert alert-red"><div class="alert-icon">❌</div><div><div class="alert-title">Erreur MySQL</div><div class="alert-msg">${e.message}</div></div></div>`; }
+}
+
+// ══════════════════════════════════════
+//  REQUÊTE 3
+// ══════════════════════════════════════
+async function runReq3() {
+  const seuil = document.getElementById('r3-jours').value||10;
+  document.getElementById('r3-res').innerHTML = '<div class="loading">⏳ Vérification en cours…</div>';
+  try {
+    const rows = await GET(`/requete/retards?seuil=${seuil}`);
+    if (!rows.length) {
+      document.getElementById('r3-res').innerHTML = `<div class="alert alert-green"><div class="alert-icon">✅</div><div><div class="alert-title">Aucun retard !</div><div class="alert-msg">Aucun emprunt ne dépasse ${seuil} jours de retard.</div></div></div>`;
+      toast('ok','Aucun retard',`Seuil ${seuil}j vérifié.`);
+    } else {
+      document.getElementById('r3-res').innerHTML =
+        `<div class="res-info" style="color:var(--red)"><b>${rows.length}</b> inscrit(s) en retard de plus de ${seuil} jours</div>`
+        + mkTable(rows, ['Nom','Prenoms','Phone','REFERENCE','Date_emprunt','Delai','date_echeance','jours_retard']);
+      toast('warn','Retards détectés',`${rows.length} emprunt(s) en retard.`);
+    }
+  } catch(e) { document.getElementById('r3-res').innerHTML=`<div class="alert alert-red"><div class="alert-icon">❌</div><div><div class="alert-title">Erreur</div><div class="alert-msg">${e.message}</div></div></div>`; }
+}
+
+// ══════════════════════════════════════
+//  TRIGGER
+// ══════════════════════════════════════
+async function loadTriggerPanel() {
+  try {
+    const [exs, ins] = await Promise.all([GET('/ref/exemplaires'), GET('/ref/inscrits')]);
+    fillSelect('tg-ref', exs);
+    fillSelect('tg-inscrit', ins);
+    loadTriggerStatus();
+  } catch(e) { toast('err','Erreur chargement',e.message); }
+}
+async function loadTriggerStatus() {
+  try {
+    const rows = await GET('/table/EXEMPLAIRE');
+    document.getElementById('tg-status').innerHTML = mkTable(rows, ['REFERENCE','Livre','Edition','Statut']);
+  } catch(e) {}
+}
+async function testTrigger() {
+  const ref    = document.getElementById('tg-ref').value;
+  const insId  = document.getElementById('tg-inscrit').value;
+  const delai  = parseInt(document.getElementById('tg-delai').value);
+  if (delai<1||delai>30) {
+    document.getElementById('tg-res').innerHTML = `<div class="alert alert-red"><div class="alert-icon">❌</div><div><div class="alert-title">Contrainte CHECK violée</div><div class="alert-msg">MySQL : Check constraint 'chk_delai_max' is violated. Délai ${delai}j hors de [1–30].</div></div></div>`;
+    return;
+  }
+  setLoading('btn-tg', true);
+  try {
+    await POST('/emprunt', {reference:ref, num_inscrit:insId, date_emprunt:today(), delai});
+    document.getElementById('tg-res').innerHTML = `<div class="alert alert-green"><div class="alert-icon">✅</div><div><div class="alert-title">TRIGGER tg_verif_dispo — INSERT AUTORISÉ</div><div class="alert-msg">L'exemplaire <b>${ref}</b> était disponible. MySQL a accepté l'emprunt.</div></div></div>`;
+    toast('ok','Emprunt créé',`${ref} emprunté avec succès.`);
+    loadTriggerStatus();
+  } catch(e) {
+    document.getElementById('tg-res').innerHTML = `<div class="alert alert-red"><div class="alert-icon">🔒</div><div><div class="alert-title">TRIGGER tg_verif_dispo — INSERT BLOQUÉ</div><div class="alert-msg">${e.message}</div></div></div>`;
+    toast('err','Trigger activé',`Emprunt bloqué par MySQL.`);
+  }
+  finally { document.getElementById('btn-tg').disabled=false; document.getElementById('btn-tg').innerHTML='⚡ Tester'; }
+}
+
+// ══════════════════════════════════════
+//  PROCÉDURE
+// ══════════════════════════════════════
+async function loadProcedurePanel() {
+  try {
+    const auteurs = await GET('/ref/auteurs');
+    fillSelect('pr-auteur', auteurs);
+  } catch(e) {}
+}
+async function callProc() {
+  const autId = document.getElementById('pr-auteur').value;
+  setLoading('btn-proc', true);
+  try {
+    const r = await GET(`/procedure/stats-auteur/${autId}`);
+    document.getElementById('pr-res').innerHTML = `
+      <hr class="sep">
+      <p style="font-size:.85rem;color:var(--gray);margin-bottom:12px">Résultat de : <code>CALL sp_stats_auteur(${autId});</code></p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+        <div class="stat"><div class="stat-num c-blue">${r["Nombre d'ouvrages"]||0}</div><div class="stat-lbl">Ouvrages écrits</div></div>
+        <div class="stat"><div class="stat-num c-orange">${r["Nombre d'emprunts"]||0}</div><div class="stat-lbl">Emprunts générés</div></div>
+        <div class="stat"><div class="stat-num c-green" style="font-size:1rem;padding-top:8px">${r["Genre le plus fréquent"]||'N/A'}</div><div class="stat-lbl">Genre dominant</div></div>
+      </div>`;
+    toast('ok','Procédure exécutée','Résultats MySQL reçus.');
+  } catch(e) {
+    document.getElementById('pr-res').innerHTML = `<div class="alert alert-red"><div class="alert-icon">❌</div><div><div class="alert-title">Erreur procédure</div><div class="alert-msg">${e.message}</div></div></div>`;
+  }
+  finally { document.getElementById('btn-proc').disabled=false; document.getElementById('btn-proc').innerHTML='🔍 Calculer'; }
+}
+
+// ══════════════════════════════════════
+//  FIDÉLITÉ
+// ══════════════════════════════════════
+async function loadFidelitePanel() {
+  try {
+    const emps = await GET('/ref/emprunts-actifs');
+    fillSelect('fi-emp', emps, '(Aucun emprunt actif)');
+    document.getElementById('fi-date').value = today();
+    loadFideliteClass();
+  } catch(e) {}
+}
+async function loadFideliteClass() {
+  try {
+    const rows = await GET('/table/INSCRIT');
+    const sorted = rows.sort((a,b)=>b.score_fidelite-a.score_fidelite);
+    document.getElementById('fi-class').innerHTML = mkTable(
+      sorted.map((r,i)=>({Rang:i+1, Nom:r.Nom, Prénoms:r.Prenoms, score_fidelite:r.score_fidelite})),
+      ['Rang','Nom','Prénoms','score_fidelite']
+    );
+  } catch(e) {}
+}
+async function simulerRetour() {
+  const empId = document.getElementById('fi-emp').value;
+  const dateRet = document.getElementById('fi-date').value;
+  if (!empId || !dateRet) return toast('err','Données manquantes','Sélectionnez un emprunt et une date.');
+  setLoading('btn-fi', true);
+  try {
+    const r = await PUT(`/emprunt/${empId}/retour`, {date_retour: dateRet});
+    const aTemps = dateRet <= r.echeance;
+    document.getElementById('fi-res').innerHTML = `
+      <div class="alert ${aTemps?'alert-green':'alert-orange'}">
+        <div class="alert-icon">${aTemps?'✅':'⚠️'}</div>
+        <div><div class="alert-title">Trigger tg_score_fidelite — ${aTemps?'Rendu à temps':'Rendu en retard'}</div>
+        <div class="alert-msg">Inscrit : <b>${r.Prenoms} ${r.Nom}</b><br>
+        Date limite : ${r.echeance} | Retourné le : ${dateRet}<br>
+        Nouveau score de fidélité : <b>⭐ ${r.score_fidelite} pt(s)</b></div></div></div>`;
+    toast(aTemps?'ok':'warn','Retour enregistré dans MySQL', aTemps?'+1 point de fidélité.':'-2 points (retard).');
+    loadFidelitePanel();
+  } catch(e) { toast('err','Erreur',''+e.message); }
+  finally { document.getElementById('btn-fi').disabled=false; document.getElementById('btn-fi').innerHTML='✅ Marquer rendu'; }
+}
+
+// ══════════════════════════════════════
+//  EMPRUNTS
+// ══════════════════════════════════════
+async function renderEmprunts() {
+  try {
+    const [exs, ins] = await Promise.all([GET('/ref/exemplaires'), GET('/ref/inscrits')]);
+    fillSelect('em-ref', exs);
+    fillSelect('em-inscrit', ins);
+    document.getElementById('em-date').value = today();
+    loadEmpList();
+  } catch(e) {}
+}
+async function loadEmpList() {
+  try {
+    const rows = await GET('/table/EMPRUNT');
+    document.getElementById('em-list').innerHTML =
+      `<div class="res-info"><b>${rows.length}</b> emprunt(s) au total</div>`
+      + mkTable(rows, ['ID','REFERENCE','Inscrit','Date_emprunt','Delai','Echeance','Retour']);
+  } catch(e) { document.getElementById('em-list').innerHTML=`<p style="color:var(--red)">${e.message}</p>`; }
+}
+async function creerEmprunt() {
+  const ref   = document.getElementById('em-ref').value;
+  const insId = document.getElementById('em-inscrit').value;
+  const date  = document.getElementById('em-date').value;
+  const delai = parseInt(document.getElementById('em-delai').value);
+  if (!date) return toast('err','Date manquante','Sélectionnez une date.');
+  if (delai<1||delai>30) return toast('err','Contrainte CHECK','Délai entre 1 et 30 jours.');
+  setLoading('btn-em', true);
+  try {
+    await POST('/emprunt', {reference:ref, num_inscrit:insId, date_emprunt:date, delai});
+    toast('ok','Emprunt créé',`${ref} emprunté — enregistré dans MySQL.`);
+    loadEmpList();
+    fillSelect('em-ref', await GET('/ref/exemplaires'));
+  } catch(e) { toast('err','Erreur (trigger ou contrainte)',e.message); }
+  finally { document.getElementById('btn-em').disabled=false; document.getElementById('btn-em').innerHTML='📚 Créer l\'emprunt'; }
+}
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('em-date').value = today();
+  document.getElementById('fi-date').value = today();
+  const ok = await checkConn();
+  if (ok) renderDashboard();
+});
+</script>
+</body>
+</html>
